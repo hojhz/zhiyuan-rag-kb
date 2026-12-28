@@ -176,6 +176,7 @@ projects/rag-kb/
 ## 十一、中间产物与清理
 
 - `data/`：正式运行数据，**必留**（删了知识库就没了）。
-- `tests/_tmp/`（约 123 MB）：后端测试历次临时库、性能基准库（`perf/` 53 MB）、无头 Edge 配置（`e2e_edge_profile/` 37 MB）、验收截图（`e2e_shots/` 7 MB）、启动探针等；**可删**，测试可重新生成。详见交付说明。
-- `app/__pycache__/`、`tests/__pycache__/`：Python 字节码缓存；**可删**（自动重建）。
-- `frontend/tests/visual/`（约 2.4 MB，17 张静态验收快照）：**可留或可删**，不参与运行。
+- `tests/_tmp/`：测试运行产生的临时数据（历次临时库、浏览器配置、性能基准库、验收截图等）；**可删**，测试可重新生成，已被 `.gitignore` 忽略。仓库中仅保留少量验收证据（`e2e_shots/`、`e2e_report.json`、`luci_preview_dark.png` 等）供参考，可留可删。
+- `app/__pycache__/`、`tests/__pycache__/`、`scripts/__pycache__/`：Python 字节码缓存；**可删**（自动重建）。
+- `dist/`、`openwrt/luci-app-ragkb.tar.gz`：打包产物，**可重新生成**（`python scripts/build-ipk.py`）；GitHub Release 附件即来自它们，本地已被 `.gitignore` 忽略。
+- `frontend/tests/visual/`（约 2.4 MB，静态验收快照）：**可留或可删**，不参与运行，已被 `.gitignore` 忽略。
