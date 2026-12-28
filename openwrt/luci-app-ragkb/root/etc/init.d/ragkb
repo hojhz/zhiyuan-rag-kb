@@ -1,0 +1,128 @@
+#!/bin/sh /etc/rc.common
+# Zhiyuan RAG Knowledge Base - procd service (UCI driven).
+# Config: /etc/config/ragkb (section 'main').
+
+START=95
+STOP=10
+USE_PROCD=1
+NAME=ragkb
+
+APP_DIR="/mnt/sda1/rag-kb"
+DATA_DIR="/mnt/sda1/rag-kb-data"
+HOST="0.0.0.0"
+PORT="18760"
+PYTHON="/usr/bin/python3"
+SEED="1"
+WAIT_MOUNT="20"
+LOG_FILE="/var/log/ragkb.log"
+
+load_config() {
+	config_load "$NAME"
+	config_get APP_DIR main app_dir "$APP_DIR"
+	config_get DATA_DIR main data_dir "$DATA_DIR"
+	config_get HOST main host "$HOST"
+	config_get PORT main port "$PORT"
+	config_get PYTHON main python "$PYTHON"
+	config_get SEED main seed "$SEED"
+	config_get WAIT_MOUNT main wait_mount "$WAIT_MOUNT"
+	config_get LOG_FILE main log_file "$LOG_FILE"
+}
+
+# A server.py started manually from an earlier SSH session (or by an old,
+# replaced init script) is not known to procd and keeps the port busy, so
+# every respawn of the procd instance fails with "Address already in use".
+# Stop such leftover instances of THIS project before starting.
+cleanup_stale_instances() {
+	local target="$APP_DIR/app/server.py"
+	local p pid cmd
+	for p in /proc/[0-9]*; do
+		[ -r "$p/cmdline" ] || continue
+		pid="${p#/proc/}"
+		cmd=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null)
+		case "$cmd" in
+			*"$target"*)
+				[ "$pid" = "$$" ] && continue
+				logger -t ragkb "发现残留的服务实例 PID $pid，正在停止：$cmd"
+				kill "$pid" 2>/dev/null
+				;;
+		esac
+	done
+
+	local i=0 alive cmd2
+	while [ "$i" -lt 5 ]; do
+		alive=0
+		for p in /proc/[0-9]*; do
+			[ -r "$p/cmdline" ] || continue
+			cmd2=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null)
+			case "$cmd2" in
+				*"$target"*) alive=1; break ;;
+			esac
+		done
+		[ "$alive" = "0" ] && return 0
+		if [ "$i" -eq 4 ]; then
+			for p in /proc/[0-9]*; do
+				[ -r "$p/cmdline" ] || continue
+				cmd2=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null)
+				case "$cmd2" in
+					*"$target"*) kill -9 "${p#/proc/}" 2>/dev/null ;;
+				esac
+			done
+		fi
+		sleep 1
+		i=$((i + 1))
+	done
+	return 0
+}
+
+start_service() {
+	load_config
+	APP_DIR="${APP_DIR%/}"
+	DATA_DIR="${DATA_DIR%/}"
+
+	# Wait briefly for the USB storage holding the app to be mounted.
+	local i=0
+	local wait="${WAIT_MOUNT:-20}"
+	case "$wait" in ''|*[!0-9]*) wait=20 ;; esac
+	while [ ! -f "$APP_DIR/app/server.py" ] && [ "$i" -lt "$wait" ]; do
+		sleep 1
+		i=$((i + 1))
+	done
+
+	if [ ! -f "$APP_DIR/app/server.py" ]; then
+		logger -t ragkb "未找到 $APP_DIR/app/server.py，请检查 USB 是否已挂载或 LuCI 中的项目目录设置"
+		return 0
+	fi
+	if [ ! -x "$PYTHON" ]; then
+		logger -t ragkb "未找到可执行的 Python 解释器：$PYTHON"
+		return 0
+	fi
+
+	cleanup_stale_instances
+
+	mkdir -p "$DATA_DIR"
+	mkdir -p "$(dirname "$LOG_FILE")"
+
+	local extra=""
+	[ "$SEED" = "0" ] && extra="--no-seed"
+
+	# exec 让 Python 替换 shell，procd 跟踪的仍是服务主进程。
+	# 日志重定向到 LOG_FILE（默认 /var/log 是 tmpfs，不会磨损闪存）。
+	local cmd="exec \"$PYTHON\" \"$APP_DIR/app/server.py\" --host \"$HOST\" --port \"$PORT\" --data-dir \"$DATA_DIR\" $extra >>\"$LOG_FILE\" 2>&1"
+
+	procd_open_instance
+	procd_set_param command /bin/sh -c "$cmd"
+	procd_set_param env PYTHONUTF8=1 PYTHONUNBUFFERED=1
+	procd_set_param respawn 3600 5 5
+	procd_set_param stdout 0
+	procd_set_param stderr 0
+	procd_close_instance
+}
+
+reload_service() {
+	stop
+	start
+}
+
+service_triggers() {
+	procd_add_reload_trigger "$NAME"
+}

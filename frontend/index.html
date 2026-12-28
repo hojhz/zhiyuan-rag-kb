@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f6f3ec">
+  <meta name="description" content="知渊 RAG 知识库 —— 本地优先、引用可溯源的 AI 知识库问答台。">
+  <title>知渊 · RAG 知识库</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/markdown.js" defer></script>
+  <script src="/sse.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <!-- 内联 SVG 图标库：全部线性图标，不依赖任何图标字体或外链 -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+      <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h4"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+      <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14m6-6-6 6-6-6"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.2" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.2 6.2C3.6 8 2 12 2 12s3.6 7 10 7c1.4 0 2.7-.3 3.9-.8M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
+      <symbol id="i-quote" viewBox="0 0 24 24"><path d="M9 11H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6c0 3-2 5-5 5M19 11h-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6c0 3-2 5-5 5"/></symbol>
+      <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+      <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></symbol>
+      <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-stack" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+      <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></symbol>
+      <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.9-6.5 5.1-8.5C9.6 11 12 10 15 9"/></symbol>
+      <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- 首屏骨架：JS 就绪并完成首次数据加载后淡出，避免白屏闪烁 -->
+  <div class="boot-screen" id="bootScreen" role="status" aria-live="polite" aria-label="知渊正在载入">
+    <div class="boot-shell" aria-hidden="true">
+      <div class="boot-side">
+        <div class="boot-brand">
+          <span class="seal seal--brand"><span>渊</span></span>
+          <div><div class="skeleton skeleton--title"></div><div class="skeleton skeleton--tiny"></div></div>
+        </div>
+        <div class="skeleton skeleton--kb"></div>
+        <div class="skeleton skeleton--drop"></div>
+        <div class="boot-side-label"><div class="skeleton skeleton--label"></div><div class="skeleton skeleton--label skeleton--label-short"></div></div>
+        <div class="skeleton skeleton--doc"></div>
+        <div class="skeleton skeleton--doc"></div>
+        <div class="skeleton skeleton--doc"></div>
+        <div class="boot-foot"><div class="skeleton skeleton--label"></div><div class="skeleton skeleton--tiny"></div></div>
+      </div>
+      <div class="boot-main">
+        <div class="boot-head"><div><div class="skeleton skeleton--tiny"></div><div class="skeleton skeleton--heading"></div></div><div class="skeleton skeleton--pill"></div></div>
+        <div class="boot-hero">
+          <span class="seal seal--hero"><span>渊</span></span>
+          <div class="skeleton skeleton--hero-title"></div>
+          <div class="skeleton skeleton--hero-sub"></div>
+          <div class="boot-chips"><div class="skeleton skeleton--chip"></div><div class="skeleton skeleton--chip"></div><div class="skeleton skeleton--chip"></div></div>
+          <div class="boot-cards"><div class="skeleton skeleton--card"></div><div class="skeleton skeleton--card"></div><div class="skeleton skeleton--card"></div><div class="skeleton skeleton--card"></div></div>
+        </div>
+        <div class="boot-composer"><div class="skeleton skeleton--input"></div><div class="skeleton skeleton--tiny"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app" id="app" data-ready="false">
+    <!-- 移动端侧栏遮罩 -->
+    <button class="sidebar-backdrop" id="sidebarOverlay" type="button" aria-label="关闭知识库侧栏" tabindex="-1" hidden></button>
+
+    <!-- ══════════ 左侧栏 ══════════ -->
+    <aside class="sidebar" id="sidebar" aria-label="知识库侧栏">
+      <header class="brand-row">
+        <div class="brand">
+          <span class="seal seal--brand" aria-hidden="true"><span>渊</span></span>
+          <div class="brand-text">
+            <div class="brand-name">知渊</div>
+            <div class="brand-sub">ZHIYUAN · RAG 知识库</div>
+          </div>
+        </div>
+        <div class="brand-actions">
+          <button class="icon-btn" id="brandNewKbBtn" type="button" aria-label="新建知识库" title="新建知识库">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+          </button>
+          <button class="icon-btn sidebar-close" id="closeSidebarBtn" type="button" aria-label="收起侧栏" title="收起侧栏">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="kb-section" aria-label="当前知识库">
+        <div class="section-eyebrow">
+          <span class="eyebrow-cn">知识库</span>
+          <span class="eyebrow-en">KNOWLEDGE BASE</span>
+        </div>
+        <div class="kb-card" id="kbCard">
+          <button class="kb-picker" id="kbPickerBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="kbPopover">
+            <span class="kb-picker-icon" aria-hidden="true">
+              <svg class="icon" aria-hidden="true"><use href="#i-stack"></use></svg>
+            </span>
+            <span class="kb-picker-text">
+              <span class="kb-picker-name" id="kbPickerName">正在载入…</span>
+              <span class="kb-picker-desc" id="kbPickerDesc">翻检你的知识之渊</span>
+              <span class="kb-picker-stats" id="kbPickerStats">—</span>
+            </span>
+            <span class="kb-picker-chevron" aria-hidden="true">
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+            </span>
+          </button>
+          <button class="icon-btn icon-btn--sm kb-more" id="kbMoreBtn" type="button" aria-label="当前知识库操作" title="更多操作" aria-haspopup="menu" aria-expanded="false" aria-controls="kbActionsPopover">
+            <svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg>
+          </button>
+          <span class="reindex-indicator" id="reindexIndicator" hidden>
+            <svg class="icon icon--spin" aria-hidden="true"><use href="#i-loader"></use></svg>
+            <span>正在重建索引…</span>
+          </span>
+        </div>
+
+        <div class="popover kb-popover" id="kbPopover" role="listbox" aria-label="切换知识库" hidden>
+          <div class="popover-head">
+            <span>切换知识库</span>
+            <span class="popover-count" id="kbPopoverCount"></span>
+          </div>
+          <div class="kb-list" id="kbList"></div>
+          <button class="popover-add" id="newKbPopoverBtn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+            <span>新建知识库</span>
+          </button>
+        </div>
+
+        <div class="popover kb-actions-popover" id="kbActionsPopover" role="menu" aria-label="知识库操作" hidden>
+          <button class="menu-item" type="button" role="menuitem" data-kb-action="rename">
+            <svg class="icon" aria-hidden="true"><use href="#i-pencil"></use></svg>
+            <span><strong>重命名</strong><small>修改名称与简介</small></span>
+          </button>
+          <button class="menu-item" type="button" role="menuitem" data-kb-action="reindex">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+            <span><strong>重建索引</strong><small>按当前分块参数重新切块</small></span>
+          </button>
+          <div class="menu-divider" role="separator"></div>
+          <button class="menu-item menu-item--danger" type="button" role="menuitem" data-kb-action="delete">
+            <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+            <span><strong>删除知识库</strong><small>文档与索引将一并移除</small></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="import-section" aria-label="导入文档">
+        <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="拖拽文件到这里，或点击上传文档">
+          <span class="drop-icon" aria-hidden="true">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+          </span>
+          <span class="drop-text">
+            <strong>拖拽文件到这里，或点击上传</strong>
+            <small>支持 Markdown / TXT / HTML / DOCX / PDF 等，单文件 ≤ 20MB</small>
+          </span>
+          <span class="drop-corner" aria-hidden="true"></span>
+        </div>
+        <input id="fileInput" type="file" multiple accept=".txt,.md,.markdown,.rst,.log,.csv,.json,.html,.htm,.docx,.pdf" hidden>
+        <div class="import-actions">
+          <button class="btn btn--soft btn--sm import-btn" id="pickFilesBtn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+            <span>选择文件</span>
+          </button>
+          <button class="btn btn--soft btn--sm import-btn" id="pasteTextBtn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-clipboard"></use></svg>
+            <span>粘贴文本</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="docs-section" aria-label="文档列表">
+        <div class="docs-head">
+          <div class="docs-title">
+            <span class="eyebrow-cn">文档</span>
+            <span class="eyebrow-en">DOCUMENTS</span>
+            <span class="count-chip" id="docCount">0</span>
+          </div>
+          <button class="icon-btn icon-btn--sm" id="refreshDocsBtn" type="button" aria-label="刷新文档列表" title="刷新文档列表">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+          </button>
+        </div>
+        <div class="doc-list" id="docList" aria-live="polite"></div>
+      </section>
+
+      <footer class="sidebar-footer">
+        <div class="mode-card" id="modeCard">
+          <span class="mode-dot" id="modeDot" aria-hidden="true"></span>
+          <div class="mode-text">
+            <span class="mode-name" id="modeText">正在连接…</span>
+            <span class="mode-sub" id="modeSub">检查本地服务</span>
+          </div>
+          <button class="btn btn--ghost btn--sm settings-btn" id="openSettingsBtn" type="button" aria-label="打开设置" title="打开设置">
+            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+            <span>设置</span>
+          </button>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- ══════════ 主问答区 ══════════ -->
+    <main class="chat-main" id="chatMain" aria-label="知识库问答">
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <button class="icon-btn menu-toggle" id="menuToggleBtn" type="button" aria-label="打开知识库侧栏" aria-controls="sidebar" aria-expanded="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+          </button>
+          <div class="chat-title-wrap">
+            <span class="chat-title-eyebrow">CURRENT KNOWLEDGE BASE</span>
+            <div class="chat-title-line">
+              <h1 id="chatKbName">知渊</h1>
+              <span class="stats-pill" id="chatKbStats">—</span>
+            </div>
+          </div>
+        </div>
+        <div class="chat-header-right">
+          <span class="tag-pill tag-pill--topk" id="topKTag" title="每次检索参与回答的片段数">Top K · 5</span>
+        </div>
+      </header>
+
+      <div class="chat-scroll" id="chatScroll" tabindex="-1">
+        <div class="chat-inner" id="chatContent"></div>
+      </div>
+
+      <button class="scroll-down-btn" id="scrollDownBtn" type="button" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+        <span>回到底部</span>
+      </button>
+
+      <footer class="composer-wrap">
+        <div class="composer-inner">
+          <div class="composer" id="composer">
+            <textarea id="questionInput" class="composer-input" rows="1" placeholder="向知渊提问，答案会标注出处…" aria-label="输入问题" aria-describedby="composerHints composerNote" autocomplete="off" spellcheck="false"></textarea>
+            <button class="send-btn" id="sendBtn" type="button" aria-label="发送问题" title="发送问题" disabled>
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+            </button>
+          </div>
+          <div class="composer-meta">
+            <span class="composer-hints" id="composerHints"><kbd>Enter</kbd> 发送 <span class="hint-sep">·</span> <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行</span>
+            <span class="composer-count" id="inputCount">0 / 2000</span>
+          </div>
+          <p class="composer-note" id="composerNote">
+            <svg class="icon icon--tiny" aria-hidden="true"><use href="#i-leaf"></use></svg>
+            <span>回答基于检索片段生成，请点击引用核对原文</span>
+          </p>
+        </div>
+      </footer>
+    </main>
+
+    <!-- ══════════ 引用抽屉 ══════════ -->
+    <div class="drawer-scrim" id="citeOverlay" hidden></div>
+    <aside class="cite-drawer" id="citeDrawer" role="dialog" aria-modal="true" aria-labelledby="citeDrawerTitle" aria-describedby="citeBody" tabindex="-1" hidden>
+      <header class="drawer-head">
+        <div class="drawer-head-text">
+          <span class="eyebrow-en">SOURCE DETAIL</span>
+          <div class="drawer-title-row">
+            <h2 id="citeDrawerTitle">引用来源</h2>
+            <span class="cite-index-badge" id="citeIndexBadge">[1]</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="citeCloseBtn" type="button" aria-label="关闭引用来源" title="关闭引用来源">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <div class="drawer-body" id="citeBody"></div>
+      <footer class="drawer-foot">
+        <button class="btn btn--soft" id="citeViewDocBtn" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg>
+          <span>查看文档全文</span>
+        </button>
+        <button class="btn btn--primary" id="citeCopyBtn" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+          <span>复制片段</span>
+        </button>
+      </footer>
+    </aside>
+  </div>
+
+  <!-- ══════════ 模态框：新建 / 重命名知识库 ══════════ -->
+  <div class="modal-layer" id="kbFormModal" hidden>
+    <div class="modal-backdrop" data-modal-close></div>
+    <section class="modal-card modal-card--sm" role="dialog" aria-modal="true" aria-labelledby="kbFormTitle" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow-en" id="kbFormEyebrow">NEW KNOWLEDGE BASE</span>
+          <h2 id="kbFormTitle">新建知识库</h2>
+        </div>
+        <button class="icon-btn" type="button" data-modal-close aria-label="关闭对话框" title="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <form id="kbForm" novalidate>
+        <div class="modal-body">
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="kbNameInput">名称 <span class="required">*</span></label>
+              <span class="char-count" id="kbNameCount">0 / 60</span>
+            </div>
+            <input id="kbNameInput" name="name" type="text" maxlength="60" placeholder="例如：产品手册、人事制度" autocomplete="off" required>
+          </div>
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="kbDescInput">简介 <span class="optional">选填</span></label>
+              <span class="char-count" id="kbDescCount">0 / 200</span>
+            </div>
+            <textarea id="kbDescInput" name="description" rows="3" maxlength="200" placeholder="用一句话说明这个知识库收录什么内容"></textarea>
+          </div>
+          <p class="form-error" id="kbFormError" role="alert" hidden></p>
+        </div>
+        <footer class="modal-foot">
+          <button class="btn btn--ghost" type="button" data-modal-close>取消</button>
+          <button class="btn btn--primary" id="kbFormSubmit" type="submit">创建知识库</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  <!-- ══════════ 模态框：删除知识库确认 ══════════ -->
+  <div class="modal-layer" id="deleteKbModal" hidden>
+    <div class="modal-backdrop" data-modal-close></div>
+    <section class="modal-card modal-card--sm modal-card--confirm" role="alertdialog" aria-modal="true" aria-labelledby="deleteKbTitle" aria-describedby="deleteKbDesc" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow-en">DELETE KNOWLEDGE BASE</span>
+          <h2 id="deleteKbTitle">删除知识库</h2>
+        </div>
+        <button class="icon-btn" type="button" data-modal-close aria-label="关闭对话框" title="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <div class="confirm-icon confirm-icon--danger" aria-hidden="true">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+        </div>
+        <p class="confirm-lead" id="deleteKbDesc">确定要删除知识库「<strong id="deleteKbName"></strong>」吗？</p>
+        <div class="confirm-warning">
+          <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+          <span>将同时删除其中的所有文档与索引，无法恢复。</span>
+        </div>
+        <p class="form-error" id="deleteKbError" role="alert" hidden></p>
+      </div>
+      <footer class="modal-foot">
+        <button class="btn btn--ghost" type="button" data-modal-close>取消</button>
+        <button class="btn btn--danger" id="deleteKbConfirmBtn" type="button">确认删除</button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ══════════ 模态框：粘贴文本 ══════════ -->
+  <div class="modal-layer" id="pasteModal" hidden>
+    <div class="modal-backdrop" data-modal-close></div>
+    <section class="modal-card modal-card--md" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow-en">PASTE TEXT</span>
+          <h2 id="pasteModalTitle">粘贴文本</h2>
+        </div>
+        <button class="icon-btn" type="button" data-modal-close aria-label="关闭对话框" title="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <form id="pasteForm" novalidate>
+        <div class="modal-body">
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="pasteTitleInput">标题 <span class="required">*</span></label>
+              <span class="char-count" id="pasteTitleCount">0 / 120</span>
+            </div>
+            <input id="pasteTitleInput" type="text" maxlength="120" placeholder="例如：差旅报销标准（2026 版）" autocomplete="off" required>
+          </div>
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="pasteContentInput">正文 <span class="required">*</span></label>
+              <span class="char-count" id="pasteCharCount">0 字</span>
+            </div>
+            <textarea id="pasteContentInput" class="paste-textarea" rows="10" placeholder="在这里粘贴或输入正文内容，支持 Markdown 语法…" spellcheck="false" required></textarea>
+          </div>
+          <p class="form-error" id="pasteFormError" role="alert" hidden></p>
+        </div>
+        <footer class="modal-foot">
+          <button class="btn btn--ghost" type="button" data-modal-close>取消</button>
+          <button class="btn btn--primary" id="pasteSubmitBtn" type="submit">导入知识库</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  <!-- ══════════ 模态框：删除文档确认 ══════════ -->
+  <div class="modal-layer" id="deleteDocModal" hidden>
+    <div class="modal-backdrop" data-modal-close></div>
+    <section class="modal-card modal-card--sm modal-card--confirm" role="alertdialog" aria-modal="true" aria-labelledby="deleteDocTitle" aria-describedby="deleteDocDesc" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow-en">DELETE DOCUMENT</span>
+          <h2 id="deleteDocTitle">删除文档</h2>
+        </div>
+        <button class="icon-btn" type="button" data-modal-close aria-label="关闭对话框" title="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <div class="confirm-icon confirm-icon--danger" aria-hidden="true">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+        </div>
+        <p class="confirm-lead" id="deleteDocDesc">确定要删除文档「<strong id="deleteDocName"></strong>」吗？</p>
+        <div class="confirm-warning">
+          <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+          <span>删除后，该文档及其全部片段索引将一并移除，无法恢复。</span>
+        </div>
+        <p class="form-error" id="deleteDocError" role="alert" hidden></p>
+      </div>
+      <footer class="modal-foot">
+        <button class="btn btn--ghost" type="button" data-modal-close>取消</button>
+        <button class="btn btn--danger" id="deleteDocConfirmBtn" type="button">确认删除</button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ══════════ 模态框：设置 ══════════ -->
+  <div class="modal-layer" id="settingsModal" hidden>
+    <div class="modal-backdrop" data-modal-close></div>
+    <section class="modal-card modal-card--settings" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow-en">PREFERENCES</span>
+          <h2 id="settingsModalTitle">设置</h2>
+          <p class="modal-subtitle">调整模型服务与检索策略</p>
+        </div>
+        <button class="icon-btn" type="button" data-modal-close aria-label="关闭设置" title="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+
+      <div class="settings-tabs" role="tablist" aria-label="设置分组">
+        <button class="settings-tab is-active" id="settingsTabLlm" type="button" role="tab" aria-selected="true" aria-controls="settingsPanelLlm" data-settings-tab="llm">
+          <svg class="icon" aria-hidden="true"><use href="#i-link"></use></svg>
+          <span>模型服务</span>
+        </button>
+        <button class="settings-tab" id="settingsTabRetrieval" type="button" role="tab" aria-selected="false" aria-controls="settingsPanelRetrieval" data-settings-tab="retrieval" tabindex="-1">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <span>检索参数</span>
+        </button>
+      </div>
+
+      <form id="settingsForm" novalidate>
+        <div class="settings-body">
+          <div class="settings-loading" id="settingsLoading" hidden aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--field"></div>
+            <div class="skeleton skeleton--field"></div>
+            <div class="settings-loading-grid">
+              <div class="skeleton skeleton--field"></div>
+              <div class="skeleton skeleton--field"></div>
+            </div>
+            <div class="skeleton skeleton--label"></div>
+          </div>
+
+          <div class="settings-load-error" id="settingsLoadError" hidden>
+            <div class="inline-state-icon" aria-hidden="true">
+              <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
+            </div>
+            <p id="settingsLoadErrorText">读取设置失败，请稍后重试。</p>
+            <button class="btn btn--soft btn--sm" id="settingsRetryBtn" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+              <span>重试</span>
+            </button>
+          </div>
+
+          <div class="settings-panels" id="settingsPanels">
+            <section class="settings-panel" id="settingsPanelLlm" role="tabpanel" aria-labelledby="settingsTabLlm" tabindex="0">
+              <p class="panel-intro">
+                <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+                <span>配置后将使用 OpenAI 兼容接口，问题与检索片段会发送至该模型服务；不配置则使用本地抽取式回答。</span>
+              </p>
+
+              <div class="form-field">
+                <div class="field-label-row">
+                  <label for="llmBaseUrl">API Base URL</label>
+                  <span class="optional">OpenAI 兼容</span>
+                </div>
+                <input id="llmBaseUrl" type="url" placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false" inputmode="url">
+              </div>
+
+              <div class="form-field">
+                <div class="field-label-row">
+                  <label for="llmApiKey">API Key</label>
+                  <button class="link-btn" id="clearKeyBtn" type="button" hidden>清除密钥</button>
+                </div>
+                <div class="input-with-action">
+                  <input id="llmApiKey" type="password" placeholder="输入 API Key" autocomplete="new-password" spellcheck="false">
+                  <button class="input-action" id="toggleKeyBtn" type="button" aria-label="显示 API Key" aria-pressed="false" title="显示 API Key">
+                    <svg class="icon icon-eye" aria-hidden="true"><use href="#i-eye"></use></svg>
+                    <svg class="icon icon-eye-off" aria-hidden="true"><use href="#i-eye-off"></use></svg>
+                  </button>
+                </div>
+                <p class="field-hint" id="keyStatusHint">尚未配置密钥</p>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-field">
+                  <div class="field-label-row">
+                    <label for="llmModel">模型名称</label>
+                    <span class="optional">选填</span>
+                  </div>
+                  <input id="llmModel" type="text" placeholder="deepseek-chat" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="form-field">
+                  <div class="field-label-row">
+                    <label for="llmTemperature">温度</label>
+                    <output class="range-output" id="llmTemperatureOut" for="llmTemperature">0.2</output>
+                  </div>
+                  <div class="range-row">
+                    <input id="llmTemperature" type="range" min="0" max="2" step="0.1" value="0.2" aria-label="模型温度，范围 0 到 2">
+                  </div>
+                  <div class="range-scale"><span>严谨 · 0</span><span>发散 · 2</span></div>
+                </div>
+              </div>
+
+              <div class="test-row">
+                <button class="btn btn--soft" id="testConnectionBtn" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-activity"></use></svg>
+                  <span>测试连接</span>
+                </button>
+                <div class="test-result" id="testResult" role="status" aria-live="polite" hidden></div>
+              </div>
+            </section>
+
+            <section class="settings-panel" id="settingsPanelRetrieval" role="tabpanel" aria-labelledby="settingsTabRetrieval" tabindex="0" hidden>
+              <p class="panel-intro">
+                <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+                <span>控制每次检索的广度与切块粒度。分块参数对新文档生效；已有文档需在知识库菜单中执行「重建索引」。</span>
+              </p>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="retrievalTopK">Top K <span>· 参与回答的片段上限</span></label>
+                  <output class="range-output" id="retrievalTopKOut" for="retrievalTopK">5</output>
+                </div>
+                <input id="retrievalTopK" type="range" min="1" max="10" step="1" value="5">
+                <div class="range-scale"><span>1 · 更聚焦</span><span>10 · 更广</span></div>
+              </div>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="retrievalChunkSize">分块大小 <span>· 字符</span></label>
+                  <output class="range-output" id="retrievalChunkSizeOut" for="retrievalChunkSize">600</output>
+                </div>
+                <input id="retrievalChunkSize" type="range" min="200" max="2000" step="1" value="600">
+                <div class="range-scale"><span>200</span><span>2000</span></div>
+                <p class="field-hint">建议 400 – 1000 字符：过大容易混入多主题，过小容易断章取义。</p>
+              </div>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="retrievalChunkOverlap">分块重叠 <span>· 字符</span></label>
+                  <output class="range-output" id="retrievalChunkOverlapOut" for="retrievalChunkOverlap">80</output>
+                </div>
+                <input id="retrievalChunkOverlap" type="range" min="0" max="500" step="1" value="80">
+                <div class="range-scale"><span>0</span><span>500</span></div>
+                <p class="field-hint" id="overlapHint">重叠必须小于分块大小，建议为分块大小的 10% – 20%。</p>
+              </div>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="retrievalMinScore">相关度阈值</label>
+                  <output class="range-output" id="retrievalMinScoreOut" for="retrievalMinScore">0.12</output>
+                </div>
+                <input id="retrievalMinScore" type="range" min="0" max="1" step="0.01" value="0.12">
+                <div class="range-scale"><span>0</span><span>1</span></div>
+                <p class="field-hint">低于该值的片段不会参与回答。</p>
+              </div>
+            </section>
+          </div>
+
+          <p class="form-error" id="settingsError" role="alert" hidden></p>
+        </div>
+
+        <footer class="modal-foot modal-foot--settings">
+          <button class="btn btn--ghost" type="button" data-modal-close>取消</button>
+          <button class="btn btn--primary" id="saveSettingsBtn" type="submit">
+            <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+            <span>保存设置</span>
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  <!-- ══════════ 模态框：文档预览 ══════════ -->
+  <div class="modal-layer" id="docPreviewModal" hidden>
+    <div class="modal-backdrop" data-modal-close></div>
+    <section class="modal-card modal-card--preview" role="dialog" aria-modal="true" aria-labelledby="docPreviewTitle" tabindex="-1">
+      <header class="modal-head preview-head">
+        <div class="preview-title-wrap">
+          <span class="eyebrow-en">DOCUMENT PREVIEW</span>
+          <h2 id="docPreviewTitle">文档预览</h2>
+        </div>
+        <button class="icon-btn" type="button" data-modal-close aria-label="关闭文档预览" title="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <div class="preview-tabs" role="tablist" aria-label="文档视图">
+        <button class="preview-tab is-active" type="button" role="tab" aria-selected="true" data-preview-tab="full">
+          <svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg>
+          <span>全文</span>
+        </button>
+        <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview-tab="chunks">
+          <svg class="icon" aria-hidden="true"><use href="#i-stack"></use></svg>
+          <span>切块</span>
+          <span class="count-chip count-chip--soft" id="previewChunkCount">0</span>
+        </button>
+      </div>
+      <div class="preview-body" id="docPreviewBody" aria-live="polite"></div>
+      <footer class="modal-foot modal-foot--preview">
+        <span class="preview-foot-note">
+          <svg class="icon icon--tiny" aria-hidden="true"><use href="#i-leaf"></use></svg>
+          <span>内容来自本地知识库</span>
+        </span>
+        <button class="btn btn--soft" type="button" data-modal-close>关闭</button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- 全局 Toast 容器 -->
+  <div class="toast-region" id="toastRegion" role="region" aria-label="通知" aria-live="polite"></div>
+
+  <!-- 文档列表空状态插画：静态模板，由 JS 克隆，避免 innerHTML 注入任何内容 -->
+  <template id="docEmptyTemplate">
+    <svg class="doc-empty-art" viewBox="0 0 180 112" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="88" cy="98" rx="60" ry="7" fill="#1f4a3c" fill-opacity=".05"/>
+      <g transform="rotate(-6 78 56)">
+        <rect x="42" y="20" width="68" height="76" rx="8" fill="#f1ece2" stroke="#d3cbbb" stroke-width="1.2"/>
+        <path d="M55 37h31M55 46h42M55 55h25" stroke="#c9c0af" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <g>
+        <rect x="59" y="15" width="68" height="78" rx="8" fill="#fffdf8" stroke="#cfc6b5" stroke-width="1.3"/>
+        <path d="M59 23a8 8 0 0 1 8-8h52a8 8 0 0 1 8 8v8H59z" fill="#f3eee4"/>
+        <path d="M72 41h36M72 50h42M72 59h28M72 68h20" stroke="#d8d0c1" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="103" y="67" width="19" height="19" rx="5.5" fill="#1f4a3c"/>
+        <text x="112.5" y="81.2" text-anchor="middle" font-family="Georgia, SimSun, serif" font-size="12.5" font-weight="700" fill="#f8f3e7">渊</text>
+        <path d="M127 15v14l4.5-3 4.5 3V15" fill="#b08a45" fill-opacity=".8"/>
+      </g>
+      <g stroke="#1f4a3c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M139 58c10-3 16-10 19-19" stroke-opacity=".55"/>
+        <path d="M143 54c-1-5 1-9 5-12 1 5-1 9-5 12z" fill="#e4ece7" fill-opacity=".8"/>
+        <path d="M148 47c4 0 8-2 10-6-4-1-8 1-10 6z" fill="#e4ece7" fill-opacity=".8"/>
+        <path d="M140 62c6-1 11 0 16 4-6 2-11 0-16-4z" fill="#e4ece7" fill-opacity=".8"/>
+      </g>
+      <circle cx="34" cy="37" r="2.2" fill="#b08a45" fill-opacity=".55"/>
+      <circle cx="150" cy="30" r="1.6" fill="#c8553d" fill-opacity=".5"/>
+      <path d="M27 68l3 3M30 68l-3 3" stroke="#b08a45" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"/>
+    </svg>
+  </template>
+
+  <noscript>
+    <div class="noscript-note">知渊需要启用 JavaScript 才能运行，请在浏览器设置中允许 JavaScript 后刷新页面。</div>
+  </noscript>
+</body>
+</html>

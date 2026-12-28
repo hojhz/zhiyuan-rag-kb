@@ -1,0 +1,35 @@
+#!/bin/sh
+# luci-app-ragkb postinst - run by opkg after files are installed/upgraded.
+# Skip all runtime actions when building firmware images (IPKG_INSTROOT set).
+
+[ -n "$IPKG_INSTROOT" ] && exit 0
+
+# Make sure scripts are executable even if the package was assembled from a
+# filesystem (e.g. Windows checkout) that does not carry Unix permission bits.
+chmod 0755 /etc/init.d/ragkb /usr/libexec/rpcd/ragkb /usr/libexec/ragkb-ctl.py 2>/dev/null || true
+chmod 0644 /etc/config/ragkb 2>/dev/null || true
+
+# Older releases shipped a separate stylesheet; styles are embedded in main.js now.
+rm -f /www/luci-static/resources/view/ragkb/main.css
+
+# Enable autostart on boot (same behaviour as install.sh).
+/etc/init.d/ragkb enable >/dev/null 2>&1 || true
+
+# (Re)start the service when the backend is already deployed, so installing or
+# upgrading the LuCI package does not leave an existing knowledge base stopped.
+APP_DIR="$(uci -q get ragkb.main.app_dir 2>/dev/null)"
+[ -n "$APP_DIR" ] || APP_DIR="/mnt/sda1/rag-kb"
+PYTHON="$(uci -q get ragkb.main.python 2>/dev/null)"
+[ -n "$PYTHON" ] || PYTHON="/usr/bin/python3"
+if [ -f "$APP_DIR/app/server.py" ] && [ -x "$PYTHON" ]; then
+	/etc/init.d/ragkb restart >/dev/null 2>&1 || true
+fi
+
+# Reload rpcd (ACL + ubus object) and the web server, then drop LuCI caches so
+# "Services -> 知渊知识库" appears without rebooting.
+[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd reload >/dev/null 2>&1 || true
+[ -x /etc/init.d/uhttpd ] && /etc/init.d/uhttpd reload >/dev/null 2>&1 || true
+rm -rf /tmp/luci-indexcache /tmp/luci-indexcache.* /tmp/luci-modulecache
+
+echo "luci-app-ragkb: installed. Open LuCI -> Services -> 知渊知识库 (Ctrl+F5 to refresh)."
+exit 0

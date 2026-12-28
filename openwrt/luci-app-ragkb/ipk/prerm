@@ -1,0 +1,19 @@
+#!/bin/sh
+# luci-app-ragkb prerm - run by opkg before removing/upgrading the package.
+
+[ -n "$IPKG_INSTROOT" ] && exit 0
+
+case "$1" in
+	upgrade)
+		# Stop before files are replaced; the new postinst restarts the service
+		# when the backend is present.
+		[ -x /etc/init.d/ragkb ] && /etc/init.d/ragkb stop >/dev/null 2>&1 || true
+		;;
+	remove|purge)
+		if [ -x /etc/init.d/ragkb ]; then
+			/etc/init.d/ragkb stop >/dev/null 2>&1 || true
+			/etc/init.d/ragkb disable >/dev/null 2>&1 || true
+		fi
+		;;
+esac
+exit 0

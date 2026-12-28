@@ -1,0 +1,15 @@
+{
+	"admin/services/ragkb": {
+		"title": "知渊知识库",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "ragkb/main"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-ragkb"
+			]
+		}
+	}
+}

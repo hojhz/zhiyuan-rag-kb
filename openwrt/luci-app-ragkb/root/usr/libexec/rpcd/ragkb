@@ -1,0 +1,201 @@
+#!/bin/sh
+# rpcd backend for luci-app-ragkb.
+#
+# "list", "status" and the simple service controls are implemented in pure
+# POSIX shell so that the periodic status poll of the LuCI page does NOT spawn
+# an extra Python interpreter (important on memory/CPU constrained routers).
+# Only configuration writes, settings proxying and log JSON encoding are
+# delegated to /usr/libexec/ragkb-ctl.py.
+#
+# rpcd invokes this as:  ragkb list   |   ragkb call <method>   (args on stdin)
+
+PROC_DIR="${RAGKB_PROC_DIR:-/proc}"
+RC_DIR="${RAGKB_RC_DIR:-/etc/rc.d}"
+SERVICE="/etc/init.d/ragkb"
+
+METHODS='{"status":{},"start":{},"stop":{},"restart":{},"enable":{},"disable":{},"save_config":{"host":"string","port":"string","app_dir":"string","data_dir":"string","python":"string","seed":"string","wait_mount":"string","log_file":"string","enabled":"string"},"logs":{"lines":"string"},"clear_logs":{},"get_settings":{},"put_settings":{"payload":"string"},"test_connection":{"payload":"string"}}'
+
+read_cfg() {
+	HOST=$(uci -q get ragkb.main.host 2>/dev/null); [ -n "$HOST" ] || HOST="0.0.0.0"
+	PORT=$(uci -q get ragkb.main.port 2>/dev/null); [ -n "$PORT" ] || PORT="18760"
+	APP_DIR=$(uci -q get ragkb.main.app_dir 2>/dev/null); [ -n "$APP_DIR" ] || APP_DIR="/mnt/sda1/rag-kb"
+	DATA_DIR=$(uci -q get ragkb.main.data_dir 2>/dev/null); [ -n "$DATA_DIR" ] || DATA_DIR="/mnt/sda1/rag-kb-data"
+	PYTHON=$(uci -q get ragkb.main.python 2>/dev/null); [ -n "$PYTHON" ] || PYTHON="/usr/bin/python3"
+	SEED=$(uci -q get ragkb.main.seed 2>/dev/null); [ -n "$SEED" ] || SEED="1"
+	WAIT_MOUNT=$(uci -q get ragkb.main.wait_mount 2>/dev/null); [ -n "$WAIT_MOUNT" ] || WAIT_MOUNT="20"
+	LOG_FILE=$(uci -q get ragkb.main.log_file 2>/dev/null); [ -n "$LOG_FILE" ] || LOG_FILE="/var/log/ragkb.log"
+	APP_DIR="${APP_DIR%/}"
+	DATA_DIR="${DATA_DIR%/}"
+	[ -n "$APP_DIR" ] || APP_DIR="/"
+	[ -n "$DATA_DIR" ] || DATA_DIR="/"
+
+	# Where to reach the local HTTP API (does not depend on the bind address).
+	case "$HOST" in
+		""|0.0.0.0|"::"|"[::]") CONNECT_HOST="127.0.0.1" ;;
+		*) CONNECT_HOST="$HOST" ;;
+	esac
+	case "$CONNECT_HOST" in
+		\[*\]) ;;
+		*:*) CONNECT_HOST="[$CONNECT_HOST]" ;;
+	esac
+}
+
+is_enabled() {
+	local f
+	for f in "$RC_DIR"/S[0-9]*ragkb; do
+		[ -e "$f" ] && return 0
+	done
+	return 1
+}
+
+find_pids() {
+	local d comm cmdline target
+	target="${APP_DIR%/}/app/server.py"
+	PIDS=""
+	for d in "$PROC_DIR"/[0-9]*; do
+		[ -d "$d" ] || continue
+		comm=""
+		# A builtin read avoids spawning a process for every non-Python PID.
+		[ -r "$d/comm" ] || continue
+		read -r comm < "$d/comm" || continue
+		case "$comm" in python*) ;; *) continue ;; esac
+		[ -r "$d/cmdline" ] || continue
+		cmdline=$(tr '\0' ' ' < "$d/cmdline" 2>/dev/null)
+		case "$cmdline" in
+			*"$target"*) PIDS="$PIDS ${d##*/}" ;;
+		esac
+	done
+}
+
+calc_uptime() {
+	local pid="$1" up line rest start
+	uptime_sec=0
+	[ -n "$pid" ] || return 0
+	[ -r "$PROC_DIR/uptime" ] || return 0
+	read -r up _ < "$PROC_DIR/uptime" || return 0
+	[ -r "$PROC_DIR/$pid/stat" ] || return 0
+	read -r line < "$PROC_DIR/$pid/stat" || return 0
+	# Field 2 (comm) may contain spaces; strip through the last ") ".
+	rest=${line##*) }
+	set -- $rest
+	# $1 is field 3 (state); field 22 (starttime, clock ticks) is $20.
+	shift 19 2>/dev/null || return 0
+	start="${1:-}"
+	case "$up" in ''|*[!0-9.]*) return 0 ;; esac
+	case "$start" in ''|*[!0-9]*) return 0 ;; esac
+	up="${up%%.*}"
+	[ -n "$up" ] || return 0
+	uptime_sec=$((up - start / 100))
+	[ "$uptime_sec" -lt 0 ] && uptime_sec=0
+	return 0
+}
+
+http_get() {
+	local path="$1" timeout="${2:-3}"
+	if command -v wget >/dev/null 2>&1; then
+		wget -q -T "$timeout" -O - "http://${CONNECT_HOST}:${PORT}${path}" 2>/dev/null
+	elif command -v uclient-fetch >/dev/null 2>&1; then
+		uclient-fetch -q -T "$timeout" -O - "http://${CONNECT_HOST}:${PORT}${path}" 2>/dev/null
+	elif command -v curl >/dev/null 2>&1; then
+		curl -fsS --max-time "$timeout" "http://${CONNECT_HOST}:${PORT}${path}" 2>/dev/null
+	fi
+}
+
+shell_status() {
+	local p pids_json firstpid enabled running service_exists
+	local du_out du_kb health kbs data_bytes uptime_sec
+	read_cfg
+	find_pids
+
+	firstpid=""
+	pids_json=""
+	for p in $PIDS; do
+		pids_json="${pids_json:+$pids_json,}$p"
+		[ -n "$firstpid" ] || firstpid="$p"
+	done
+	if [ -n "$pids_json" ]; then running=true; else running=false; fi
+	if is_enabled; then enabled=true; else enabled=false; fi
+
+	calc_uptime "$firstpid"
+
+	health="null"
+	kbs="null"
+	if [ "$running" = "true" ]; then
+		health=$(http_get "/api/health" 3)
+		case "$health" in \{*\}) ;; *) health="null" ;; esac
+		kbs=$(http_get "/api/kbs" 3)
+		case "$kbs" in \{*\}) ;; *) kbs="null" ;; esac
+	fi
+
+	du_out=$(du -sk "$DATA_DIR" 2>/dev/null)
+	set -- $du_out
+	du_kb="${1:-0}"
+	case "$du_kb" in ''|*[!0-9]*) du_kb=0 ;; esac
+	data_bytes=$((du_kb * 1024))
+
+	if [ -f "$SERVICE" ]; then service_exists=true; else service_exists=false; fi
+
+	printf '{"ok":true,"running":%s,"pids":[%s],"enabled":%s,"uptime_sec":%s,"config":{"host":"%s","port":"%s","app_dir":"%s","data_dir":"%s","python":"%s","seed":"%s","wait_mount":"%s","log_file":"%s"},"health":%s,"kbs":%s,"data_bytes":%s,"service_exists":%s}\n' \
+		"$running" "$pids_json" "$enabled" "$uptime_sec" \
+		"$HOST" "$PORT" "$APP_DIR" "$DATA_DIR" "$PYTHON" "$SEED" "$WAIT_MOUNT" "$LOG_FILE" \
+		"$health" "$kbs" "$data_bytes" "$service_exists"
+}
+
+shell_service() {
+	local action="$1" rc en
+	if [ ! -x "$SERVICE" ]; then
+		printf '{"ok":false,"message":"找不到 /etc/init.d/ragkb，请先安装 luci-app-ragkb"}\n'
+		return 0
+	fi
+	"$SERVICE" "$action" >/dev/null 2>&1
+	rc=$?
+	if [ "$rc" -ne 0 ]; then
+		printf '{"ok":false,"message":"服务脚本执行 %s 失败，请查看系统日志"}\n' "$action"
+		return 0
+	fi
+	case "$action" in
+		enable|disable)
+			if is_enabled; then en=true; else en=false; fi
+			printf '{"ok":true,"enabled":%s,"message":""}\n' "$en"
+			;;
+		*)
+			printf '{"ok":true,"message":""}\n'
+			;;
+	esac
+}
+
+case "$1" in
+	list)
+		printf '%s\n' "$METHODS"
+		exit 0
+		;;
+	call)
+		case "$2" in
+			status)
+				shell_status
+				exit 0
+				;;
+			start|stop|restart|enable|disable)
+				shell_service "$2"
+				exit 0
+				;;
+			save_config|logs|clear_logs|get_settings|put_settings|test_connection)
+				# Delegated to Python below (not on the polling path).
+				;;
+			*)
+				printf '{"ok":false,"message":"unknown method"}\n'
+				exit 0
+				;;
+		esac
+		;;
+	*)
+		printf '%s\n' "$METHODS"
+		exit 0
+		;;
+esac
+
+# Remaining methods need structured JSON / HTTP bodies: delegate to Python.
+PY=$(uci -q get ragkb.main.python 2>/dev/null)
+[ -x "$PY" ] || PY="/usr/bin/python3"
+[ -x "$PY" ] || PY="/opt/bin/python3"
+exec "$PY" /usr/libexec/ragkb-ctl.py "$@"

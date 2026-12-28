@@ -1,0 +1,21 @@
+# 运行时数据（数据库、上传原文、本机设置）
+/data/
+
+# Python 缓存
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 测试临时目录
+/tests/_tmp/
+
+# 生成物（GitHub Release 附件 / 预览快照）
+/dist/
+/openwrt/luci-app-ragkb.tar.gz
+/frontend/tests/visual/
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

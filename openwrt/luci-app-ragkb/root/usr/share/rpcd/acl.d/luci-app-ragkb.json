@@ -1,0 +1,29 @@
+{
+	"luci-app-ragkb": {
+		"description": "知渊知识库（Zhiyuan RAG Knowledge Base）LuCI 管理页面",
+		"read": {
+			"ubus": {
+				"ragkb": [
+					"status",
+					"logs",
+					"get_settings",
+					"test_connection"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"ragkb": [
+					"start",
+					"stop",
+					"restart",
+					"enable",
+					"disable",
+					"save_config",
+					"clear_logs",
+					"put_settings"
+				]
+			}
+		}
+	}
+}
