@@ -8,7 +8,7 @@
 - **未配置大模型时**：完全本地运行，用「本地抽取式回答」从命中片段中摘录关键句并标注 `[n]`。
 - **配置 OpenAI 兼容大模型后**：流式（SSE）生成归纳式回答，仍要求只依据检索片段并标注引用。
 - **开源仓库**：<https://github.com/hojhz/zhiyuan-rag-kb>
-- **安装包**：[Releases](https://github.com/hojhz/zhiyuan-rag-kb/releases/latest) 提供 `luci-app-ragkb_1.0.1-1_all.ipk` 与 `luci-app-ragkb.tar.gz`；本地重新打包用 `python scripts/build-ipk.py`（输出 `dist/luci-app-ragkb_1.0.1-1_all.ipk`）。
+- **安装包**：[Releases](https://github.com/hojhz/zhiyuan-rag-kb/releases/latest) 提供 `luci-app-ragkb_1.0.2-1_all.ipk` 与 `luci-app-ragkb.tar.gz`；本地重新打包用 `python scripts/build-ipk.py`（输出 `dist/luci-app-ragkb_1.0.2-1_all.ipk`）。
 
 ---
 
@@ -171,5 +171,4 @@ projects/rag-kb/
 
   然后强制刷新 LuCI，进入「服务 → 知渊知识库」，确认路径与端口后点击「保存并应用」。
 
-- 也可以直接安装 ipk：`dist/luci-app-ragkb_1.0.1-1_all.ipk`（`opkg install /tmp/luci-app-ragkb_1.0.1-1_all.ipk`，详见 [插件 README](openwrt/luci-app-ragkb/README.md)）；重新打包用 `python scripts/build-ipk.py`。
-
+- 也可以直接安装 ipk：`dist/luci-app-ragkb_1.0.2-1_all.ipk`（`opkg install /tmp/luci-app-ragkb_1.0.2-1_all.ipk`，详见 [插件 README](openwrt/luci-app-ragkb/README.md)）；重新打包用 `python scripts/build-ipk.py`。

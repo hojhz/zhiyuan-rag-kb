@@ -157,14 +157,14 @@ sh /tmp/luci-app-ragkb/uninstall.sh
 
 仓库提供可直接安装的包：
 
-- `dist/luci-app-ragkb_1.0.1-1_all.ipk`：标准 opkg 安装包（架构 `all`，依赖 `libc, python3, ca-bundle`）
+- `dist/luci-app-ragkb_1.0.2-1_all.ipk`：标准 opkg 安装包（架构 `all`，依赖 `libc, python3, ca-bundle`）
 - `openwrt/luci-app-ragkb.tar.gz`：手动 `install.sh` 包
 
 在路由器上安装 / 升级 ipk：
 
 ```sh
-scp dist/luci-app-ragkb_1.0.1-1_all.ipk root@192.168.1.1:/tmp/
-ssh root@192.168.1.1 "opkg install /tmp/luci-app-ragkb_1.0.1-1_all.ipk"
+scp dist/luci-app-ragkb_1.0.2-1_all.ipk root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 "opkg install /tmp/luci-app-ragkb_1.0.2-1_all.ipk"
 ```
 
 `postinst` 会补齐脚本可执行权限、清理旧 `main.css`、启用开机自启、在知渊后端已部署时重启服务、重载 rpcd/uhttpd 并清理 LuCI 缓存；`prerm` 在升级或卸载前停止服务。安装后强制刷新 LuCI（Ctrl+F5），进入「服务 → 知渊知识库」。

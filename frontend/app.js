@@ -566,26 +566,22 @@
     if (state.connecting) {
       dom.modeDot.classList.add('is-local');
       dom.modeText.textContent = '正在连接…';
-      dom.modeSub.textContent = '检查本地服务';
       dom.modeCard.title = '正在连接知渊服务';
       return;
     }
     if (state.fatalError || !health) {
       dom.modeDot.classList.add('is-error');
       dom.modeText.textContent = '服务未连接';
-      dom.modeSub.textContent = '请确认知渊服务已启动';
       dom.modeCard.title = state.fatalError || '服务未连接';
       return;
     }
     if (health.llm_configured && health.mode === 'llm') {
       dom.modeDot.classList.add('is-llm');
       dom.modeText.textContent = health.model || '已配置模型';
-      dom.modeSub.textContent = '模型服务 · 归纳回答';
       dom.modeCard.title = '当前使用模型服务：' + (health.model || '已配置模型');
     } else {
       dom.modeDot.classList.add('is-local');
       dom.modeText.textContent = '本地检索模式';
-      dom.modeSub.textContent = '无需联网 · 抽取式回答';
       dom.modeCard.title = '尚未配置大模型，使用本地抽取式回答';
     }
   }
@@ -616,7 +612,6 @@
 
     if (offline) {
       dom.kbPickerName.textContent = state.connecting ? '正在载入…' : '服务暂不可用';
-      dom.kbPickerDesc.textContent = state.connecting ? '正在读取知识库' : '请确认本地知渊服务已启动';
       dom.kbPickerStats.textContent = '—';
       dom.chatKbName.textContent = '知渊';
       dom.chatKbStats.textContent = '—';
@@ -624,7 +619,6 @@
     }
     if (!kb) {
       dom.kbPickerName.textContent = '还没有知识库';
-      dom.kbPickerDesc.textContent = '点击右上角「＋」新建一个知识库';
       dom.kbPickerStats.textContent = '0 篇文档 · 0 个片段';
       dom.chatKbName.textContent = '知渊';
       dom.chatKbStats.textContent = '尚未创建知识库';
@@ -634,8 +628,6 @@
     const statsText = formatNumber(kb.doc_count) + ' 篇文档 · ' + formatNumber(kb.chunk_count) + ' 个片段';
     dom.kbPickerName.textContent = kb.name || '未命名知识库';
     dom.kbPickerName.title = kb.name || '';
-    dom.kbPickerDesc.textContent = (kb.description && kb.description.trim()) ? kb.description.trim() : '暂无简介 · 从「⋯」中编辑';
-    dom.kbPickerDesc.title = kb.description || '';
     dom.kbPickerStats.textContent = statsText;
     dom.chatKbName.textContent = kb.name || '未命名知识库';
     dom.chatKbName.title = kb.name || '';
@@ -3233,10 +3225,10 @@
   function cacheDom() {
     const ids = [
       'bootScreen', 'app', 'sidebar', 'sidebarOverlay', 'closeSidebarBtn', 'brandNewKbBtn',
-      'kbCard', 'kbPickerBtn', 'kbPickerName', 'kbPickerDesc', 'kbPickerStats', 'kbMoreBtn',
+    'kbCard', 'kbPickerBtn', 'kbPickerName', 'kbPickerStats', 'kbMoreBtn',
       'kbActionsPopover', 'reindexIndicator', 'kbPopover', 'kbPopoverCount', 'kbList', 'newKbPopoverBtn',
       'dropZone', 'fileInput', 'pickFilesBtn', 'pasteTextBtn', 'docCount', 'refreshDocsBtn', 'docList',
-      'modeCard', 'modeDot', 'modeText', 'modeSub', 'openSettingsBtn', 'chatKbName', 'chatKbStats',
+    'modeCard', 'modeDot', 'modeText', 'openSettingsBtn', 'chatKbName', 'chatKbStats',
       'topKTag', 'menuToggleBtn', 'chatScroll', 'chatContent', 'scrollDownBtn', 'questionInput',
       'composer', 'sendBtn', 'inputCount', 'citeOverlay', 'citeDrawer', 'citeIndexBadge', 'citeBody',
       'citeViewDocBtn', 'citeCopyBtn', 'citeCloseBtn', 'kbFormModal', 'kbForm', 'kbFormEyebrow',

@@ -510,7 +510,7 @@ function byText(nodes, selector, text) {
     doc.getElementById('kbFormSubmit').click();
     await waitFor(() => doc.getElementById('kbFormModal').hidden === true && doc.getElementById('chatKbName').textContent === '临时知识库·改', 4000, 'rename done');
     assert.equal(doc.getElementById('kbPickerName').textContent, '临时知识库·改');
-    assert.equal(doc.getElementById('kbPickerDesc').textContent, '更新后的简介');
+    assert.equal(doc.getElementById('kbPickerDesc'), null, '知识库选择器不再显示简介小字');
     app.tempKbName = '临时知识库·改';
   });
 
@@ -657,7 +657,7 @@ function byText(nodes, selector, text) {
     doc.getElementById('saveSettingsBtn').click();
     await waitFor(() => doc.getElementById('settingsModal').hidden === true && doc.getElementById('modeText').textContent === 'deepseek-chat', 5000, 'mode llm');
     assert.ok(doc.getElementById('modeDot').classList.contains('is-llm'));
-    assert.ok(doc.getElementById('modeSub').textContent.includes('模型服务'));
+    assert.equal(doc.getElementById('modeSub'), null, '模式卡片不再显示副标题小字');
     const saved = await mockJson('GET', '/api/settings');
     assert.equal(saved.data.llm.api_key_set, true);
     assert.ok(!JSON.stringify(saved.data).includes('sk-test-frontend-123456'));
