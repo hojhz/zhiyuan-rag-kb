@@ -173,10 +173,3 @@ projects/rag-kb/
 
 - 也可以直接安装 ipk：`dist/luci-app-ragkb_1.0.1-1_all.ipk`（`opkg install /tmp/luci-app-ragkb_1.0.1-1_all.ipk`，详见 [插件 README](openwrt/luci-app-ragkb/README.md)）；重新打包用 `python scripts/build-ipk.py`。
 
-## 十一、中间产物与清理
-
-- `data/`：正式运行数据，**必留**（删了知识库就没了）。
-- `tests/_tmp/`：测试运行产生的临时数据（历次临时库、浏览器配置、性能基准库、验收截图等）；**可删**，测试可重新生成，已被 `.gitignore` 忽略。仓库中仅保留少量验收证据（`e2e_shots/`、`e2e_report.json`、`luci_preview_dark.png` 等）供参考，可留可删。
-- `app/__pycache__/`、`tests/__pycache__/`、`scripts/__pycache__/`：Python 字节码缓存；**可删**（自动重建）。
-- `dist/`、`openwrt/luci-app-ragkb.tar.gz`：打包产物，**可重新生成**（`python scripts/build-ipk.py`）；GitHub Release 附件即来自它们，本地已被 `.gitignore` 忽略。
-- `frontend/tests/visual/`（约 2.4 MB，静态验收快照）：**可留或可删**，不参与运行，已被 `.gitignore` 忽略。
